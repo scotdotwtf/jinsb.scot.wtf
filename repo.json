@@ -1,27 +1,16 @@
 {
  "name": "jinsb.scot.wtf",
- "description": "nhphuc09's Gravitation and EdgeSlide, ported to JavaScript + more lator.",
+ "description": "nhphuc09's Gravitation, ported to JavaScript + more lator.",
  "packages": [
-  {
-   "id": "com.port.edgeslide",
-   "name": "EdgeSlide (experimental)",
-   "version": "0.1.0",
-   "author": "JavaScript port of the jinsb EdgeSlide tweak",
-   "description": "Swipe along the left edge for volume, the right edge for brightness. Needs Stay without jinsb switched on.",
-   "section": "Controls",
-   "file": "packages/com.port.edgeslide-0.1.0.json",
-   "sha256": "c31b8da4baa1481f8a48d91d45274c1366bbd57840c22f00e742eec57093aea2",
-   "icon": "icons/com.port.edgeslide.png"
-  },
   {
    "id": "com.port.gravitation",
    "name": "Gravitation",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "author": "JavaScript port of the jinsb Gravitation tweak",
-   "description": "Icons and widgets fall, bounce or burst apart, on the home screen and in Control Center. Shake to start and stop.",
+   "description": "Icons and widgets fall on every page and in Control Center. Shake to drop or put back, then drag and stack them.",
    "section": "Home Screen",
-   "file": "packages/com.port.gravitation-0.2.0.json",
-   "sha256": "18f6d7d4488a5260ad462ba6095db93d834cdf236549de3df80160ab3b95e98d",
+   "file": "packages/com.port.gravitation-0.3.0.json",
+   "sha256": "991be1ebf03255eeb6db7e2e385f204a54c20548f954e306f7a8b84b75d4a282",
    "icon": "icons/com.port.gravitation.png"
   }
  ],

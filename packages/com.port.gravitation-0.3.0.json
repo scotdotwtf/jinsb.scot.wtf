@@ -1,0 +1,171 @@
+{
+ "id": "com.port.gravitation",
+ "name": "Gravitation",
+ "version": "0.3.0",
+ "author": "JavaScript port of the jinsb Gravitation tweak",
+ "description": "Icons and widgets fall on every page and in Control Center. Shake to drop or put back, then drag and stack them.",
+ "section": "Home Screen",
+ "prefs": [
+  {
+   "key": "now",
+   "title": "Flip to start or stop on the home screen",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "shake",
+   "title": "Shake to start or stop",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "light",
+   "title": "Light shake (uses the motion sensor)",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "shakeforce",
+   "title": "Shake force needed, in g (lower is lighter)",
+   "kind": "slider",
+   "default": 0.8,
+   "min": 0.4,
+   "max": 2.5,
+   "step": 0.1
+  },
+  {
+   "key": "tap",
+   "title": "Two-finger double tap",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "scope",
+   "title": "A shake affects",
+   "kind": "choice",
+   "default": "All pages",
+   "options": [
+    "All pages",
+    "This page"
+   ]
+  },
+  {
+   "key": "dragicons",
+   "title": "Drag and stack fallen icons",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "For neat stacks set Spin and Bounce to 0."
+  },
+  {
+   "key": "style",
+   "title": "Style",
+   "kind": "choice",
+   "default": "Fall",
+   "options": [
+    "Fall",
+    "Burst"
+   ]
+  },
+  {
+   "key": "tilt",
+   "title": "Follow the tilt",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "widgets",
+   "title": "Widgets fall too",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "controlcenter",
+   "title": "Control Center falls too",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "dock",
+   "title": "Dock icons fall too",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "floor",
+   "title": "Floor",
+   "kind": "choice",
+   "default": "Top of the dock",
+   "options": [
+    "Top of the dock",
+    "Bottom of the screen"
+   ]
+  },
+  {
+   "key": "gravity",
+   "title": "Gravity",
+   "kind": "slider",
+   "default": 100,
+   "min": 0,
+   "max": 300,
+   "step": 5
+  },
+  {
+   "key": "bounce",
+   "title": "Bounce",
+   "kind": "slider",
+   "default": 40,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "friction",
+   "title": "Friction",
+   "kind": "slider",
+   "default": 30,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "drag",
+   "title": "Air drag",
+   "kind": "slider",
+   "default": 5,
+   "min": 0,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "key": "spin",
+   "title": "Spin",
+   "kind": "slider",
+   "default": 100,
+   "min": 0,
+   "max": 300,
+   "step": 5
+  },
+  {
+   "key": "power",
+   "title": "Burst power",
+   "kind": "slider",
+   "default": 100,
+   "min": 0,
+   "max": 300,
+   "step": 5
+  },
+  {
+   "key": "seconds",
+   "title": "Put back after seconds (0 = never)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 300,
+   "step": 5
+  }
+ ],
+ "script": "// Gravitation, ported from Tweak.xm to jinsb JavaScript. The physics is UIKit Dynamics, run by SpringBoard itself.\n// Running on every icon grid on screen (widgets, Control Center) follows the approach of Gravity.h in\n// Eld3rly/lara-f2 (AGPL-3.0, https://github.com/Eld3rly/lara-f2).\n\n// Dragging the fallen icons follows the idea of Julio Verne's Gravity (https://github.com/julioverne/Gravity),\n// and the light shake uses lara-f2's values (0.8 g, ready again below 0.35 g, 0.9 s apart).\n\nconst app = () => cls(\"UIApplication\").sharedApplication();\nconst num = (key, lo, hi) => Math.min(hi, Math.max(lo, Number(pref(key)) || 0));\nconst now = () => Date.now() / 1000;\n\nlet root = null, dock = null, dockList = null, searched = 0;\nconst falls = [];               // one for each grid whose icons are down\nlet allDown = false;            // \"All pages\": every page drops when you get to it\nlet ccDown = false;             // \"This page\": Control Center is down\nlet enabled = true, clock = null, ticks = 0, lastTick = 0, lastToggle = 0;\nlet lastPage = null, ccSeen = false;\nlet motion = null, shakeClock = null, sensed = false, latched = false;\nlet tapView = null, tap = null, target = null, held = null;\n\nconst everyPage = () => pref(\"scope\") !== \"This page\";\nconst ccWanted = () => !!pref(\"controlcenter\") && (everyPage() ? allDown : ccDown);\nconst fallOf = list => falls.find(f => f.list.isEqual_(list));\n\n// ---------- what is on screen ----------\nfunction find() {\n  if (root && root.window() && (!dock || dock.window())) return true;\n  if (now() - searched < 5) return !!(root && root.window());\n  searched = now();\n  root = views(\"SBRootFolderView\")[0] || null;\n  dock = views(\"SBDockView\")[0] || null;\n  dockList = views(\"SBDockIconListView\")[0] || null;\n  return !!root;\n}\n// these objects never change, so they are asked for once\nconst kept = {};\nconst keep = (name, make) => kept[name] || (kept[name] = make());\nfunction homeShown() {\n  if (!keep(\"app\", app).isShowingHomescreen()) return false;\n  return !keep(\"lock\", () => cls(\"SBLockScreenManager\").sharedInstance()).isUILocked();\n}\nfunction controlCenterOpen() {\n  const c = keep(\"cc\", () => { const k = cls(\"SBControlCenterCoordinator\"); return k && k.sharedInstanceIfExists(); });\n  return !!c && c.isVisible();\n}\nfunction busy() {\n  const m = keep(\"icons\", () => cls(\"SBIconController\").sharedInstance().iconManager());\n  return m.isEditing() || m.isIconDragging() || m.hasOpenFolder();\n}\n\n// ---------- icon grids ----------\n// Every grid that is on screen now: the home page (or Today view), or Control Center's when that is open.\nfunction grids(inControlCenter) {\n  const home = root.window();\n  return views(\"SBIconListView\").filter(list => {\n    const win = list.window();\n    if (!win || win.isHidden() || list.isHidden()) return false;\n    if (win.isEqual_(home) === inControlCenter) return false;\n    if (dockList && list.isEqual_(dockList)) return false;\n    const b = list.bounds(), s = win.bounds();\n    if (b[2] < 100 || b[3] < 80) return false;\n    const r = list.convertRect_toView_(b, win);\n    const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2;\n    return x > 0 && x < s[2] && y > 0 && y < s[3];\n  });\n}\nfunction iconViewsOf(list) {\n  for (const name of [\"visibleIconViews\", \"iconViews\"]) {\n    if (!list.respondsToSelector_(name)) continue;\n    let found = list.call(name);\n    if (found && !Array.isArray(found) && found.respondsToSelector_(\"allObjects\")) found = found.allObjects();\n    if (Array.isArray(found) && found.length) return found;\n  }\n  return list.subviews();\n}\nfunction isWidget(v) {\n  if (!v.respondsToSelector_(\"icon\")) return false;\n  const icon = v.icon();\n  return !!icon && icon.respondsToSelector_(\"isWidgetIcon\") && icon.isWidgetIcon();\n}\n\n// ---------- motion: tilt and shake ----------\nfunction startMotion() {\n  if (motion) return true;\n  const c = cls(\"CMMotionManager\");\n  if (!c) { log(\"no CoreMotion here\"); return false; }\n  motion = c.alloc().init();\n  motion.setDeviceMotionUpdateInterval_(0.1);\n  motion.startDeviceMotionUpdates();\n  whenGone(motion, \"stopDeviceMotionUpdates\", 0);\n  return true;\n}\nfunction stopMotionIfIdle() {\n  if (!motion || shakeClock || (pref(\"tilt\") && falls.length)) return;\n  motion.stopDeviceMotionUpdates();\n  motion = null;\n}\nfunction readTilt() {           // which way is down, in screen coordinates\n  const data = motion && motion.deviceMotion();\n  if (!data) return null;\n  const g = data.gravity();     // [x, y, z]\n  return [g[0], -g[1]];\n}\nfunction feelShake() {\n  const data = motion && motion.deviceMotion();\n  if (!data) return;\n  sensed = true;\n  const a = data.userAcceleration(), force = Math.hypot(a[0], a[1], a[2]);\n  const needed = num(\"shakeforce\", 0.4, 2.5);\n  if (force > needed && !latched) toggle(\"shake\");\n  latched = force > 0.35 && (latched || force > needed);\n}\nfunction watchShake() {\n  const want = enabled && !!pref(\"shake\") && !!pref(\"light\");\n  if (want && !shakeClock && startMotion()) {\n    shakeClock = every(0.1, () => { try { feelShake(); } catch (e) { log(\"shake:\", String(e)); } });\n  } else if (!want && shakeClock) {\n    shakeClock(); shakeClock = null; sensed = false;\n    stopMotionIfIdle();\n  }\n}\n\n// ---------- dragging ----------\nfunction removePan(view, pan) { if (pan) view.removeGestureRecognizer_(pan); }\nfunction addPan(view) {\n  if (!target || !pref(\"dragicons\")) return null;\n  const pan = cls(\"UIPanGestureRecognizer\").alloc().initWithTarget_action_(target, \"drag:\");\n  pan.setMaximumNumberOfTouches_(1);\n  pan.setDelegate_(target);\n  view.addGestureRecognizer_(pan);\n  whenGone(pan, \"setEnabled:\", 0);\n  return pan;\n}\nfunction release() {\n  if (!held) return;\n  held.fall.animator.removeBehavior_(held.link);\n  held = null;\n}\nfunction drag(g) {\n  const state = g.state();\n  if (state === 1) {\n    release();\n    const view = g.view();\n    const fall = falls.find(f => !f.returning && f.items.some(v => v.isEqual_(view)));\n    if (!fall) return;\n    const touch = g.locationInView_(view), b = view.bounds();\n    const link = cls(\"UIAttachmentBehavior\").alloc().initWithItem_offsetFromCenter_attachedToAnchor_(\n      view, [touch[0] - b[2] / 2, touch[1] - b[3] / 2], view.center());\n    link.setLength_(b[3] / 4);\n    link.setDamping_(4);\n    link.setFrequency_(15);\n    fall.animator.addBehavior_(link);\n    held = { fall, link, half: [b[2] / 2, b[3] / 2], size: fall.list.bounds() };\n  } else if (state === 2 && held) {\n    const p = g.locationInView_(held.fall.list);\n    held.link.setAnchorPoint_([0, 1].map(k => Math.max(held.half[k], Math.min(held.size[k + 2] - held.half[k], p[k]))));\n  } else if (state >= 3) release();\n}\n\n// ---------- the dock ----------\n// Its icons are added to the end of the page's fall, and can be taken back out when the page is left.\nfunction dockOut(f) {\n  const iconView = cls(\"SBIconView\");\n  const icons = dockList.subviews().filter(v => v.isKindOfClass_(iconView) && !v.isHidden());\n  if (!icons.length) return;\n  const plate = dock.backgroundView();\n  whenGone(dockList, \"setIconsNeedLayout\", 0); whenGone(dockList, \"layoutIconsNow\", 0);\n  whenGone(plate, \"setHidden:\", 0); whenGone(dock, \"setUserInteractionEnabled:\", 1);\n  for (const v of icons) {\n    const p = dockList.convertPoint_toView_(v.center(), f.list);\n    f.list.addSubview_(v); v.setCenter_(p);\n    f.items.push(v); f.places.push(p);\n  }\n  f.docked = icons.length;\n  plate.setHidden_(true);\n  dock.setUserInteractionEnabled_(false);\n}\nfunction showDock() {\n  dockList.setIconsNeedLayout(); dockList.layoutIconsNow();\n  dock.backgroundView().setHidden_(false);\n  dock.setUserInteractionEnabled_(true);\n}\nfunction returnDock(f) {\n  release();\n  for (let i = f.items.length - f.docked; i < f.items.length; i++) {\n    const v = f.items[i];\n    removePan(v, f.pans[i]);\n    f.gravity.removeItem_(v); f.walls.removeItem_(v); f.body.removeItem_(v);\n    v.setTransform_(identity); v.setCenter_(f.places[i]);\n  }\n  const keepCount = f.items.length - f.docked;\n  f.items.length = keepCount; f.places.length = keepCount; f.pans.length = keepCount;\n  f.docked = 0;\n  showDock();\n}\n\n// ---------- drop and lift ----------\nconst identity = [1, 0, 0, 1, 0, 0];\nconst settle = f => f.items.forEach((v, i) => { v.setTransform_(identity); v.setCenter_(f.places[i]); });\nfunction forget(f) {            // stop the physics and take the fall off the list\n  const i = falls.indexOf(f);\n  if (i < 0) return false;\n  falls.splice(i, 1);\n  if (held && held.fall === f) release();\n  f.items.forEach((v, k) => removePan(v, f.pans[k]));\n  f.animator.removeAllBehaviors();\n  return true;\n}\nfunction restore(f) {\n  settle(f);\n  if (f.docked) showDock();\n  if (f.list.respondsToSelector_(\"layoutIconsNow\")) { f.list.setIconsNeedLayout(); f.list.layoutIconsNow(); }\n  stopMotionIfIdle();\n}\n// Animated: one 0.45 s animation, played by iOS itself (as in lara-f2).\nfunction lift(which, animated) {\n  const gone = which.filter(forget);\n  if (!gone.length) return;\n  if (!animated) { gone.forEach(restore); return; }\n  const view = cls(\"UIView\");\n  view.beginAnimations_context_(null, null);\n  view.setAnimationDuration_(0.45);\n  view.setAnimationCurve_(0);\n  for (const f of gone) { f.returning = true; settle(f); }\n  view.commitAnimations();\n  after(0.5, () => gone.forEach(f => { if (!fallOf(f.list)) restore(f); }));\n}\nfunction liftAll(animated) { allDown = false; ccDown = false; lift(falls.slice(), animated); }\n\nfunction addPhysics(f, page) {\n  f.animator = cls(\"UIDynamicAnimator\").alloc().initWithReferenceView_(f.list);\n  whenGone(f.animator, \"removeAllBehaviors\", 0);\n  whenGone(f.list, \"setIconsNeedLayout\", 0); whenGone(f.list, \"layoutIconsNow\", 0);\n\n  const walls = f.walls = cls(\"UICollisionBehavior\").alloc().initWithItems_(f.items);\n  if (page) {                     // floor above the dock, ceiling under the status bar\n    const size = f.list.bounds(), width = size[2], height = size[3], top = 48;\n    let floor = height - 4;\n    if (pref(\"floor\") !== \"Bottom of the screen\" && dock && !f.docked) {\n      const y = dock.convertPoint_toView_([0, 0], f.list)[1];\n      if (y > height / 2 && y < height) floor = y - 4;\n    }\n    const a = [0, top], b = [width, top], c = [width, floor], d = [0, floor];\n    walls.addBoundaryWithIdentifier_fromPoint_toPoint_(\"top\", a, b);\n    walls.addBoundaryWithIdentifier_fromPoint_toPoint_(\"right\", b, c);\n    walls.addBoundaryWithIdentifier_fromPoint_toPoint_(\"floor\", c, d);\n    walls.addBoundaryWithIdentifier_fromPoint_toPoint_(\"left\", d, a);\n  } else walls.setTranslatesReferenceBoundsIntoBoundary_(true);\n\n  const spin = num(\"spin\", 0, 300) / 100, burst = pref(\"style\") === \"Burst\";\n  const body = f.body = cls(\"UIDynamicItemBehavior\").alloc().initWithItems_(f.items);\n  body.setElasticity_(num(\"bounce\", 0, 100) / 100);\n  body.setFriction_(num(\"friction\", 0, 100) / 100);\n  body.setResistance_(num(\"drag\", 0, 100) / 25);\n  body.setAngularResistance_(num(\"drag\", 0, 100) / 25);\n  body.setAllowsRotation_(spin > 0);\n\n  const down = (pref(\"tilt\") && startMotion() && readTilt()) || [0, 1];\n  f.down = down;\n  f.strength = num(\"gravity\", 0, 300) / 100;\n  f.gravity = cls(\"UIGravityBehavior\").alloc().initWithItems_(f.items);\n  f.gravity.setGravityDirection_([down[0] * f.strength, down[1] * f.strength]);\n  f.animator.addBehavior_(walls);\n  f.animator.addBehavior_(body);\n\n  const mid = [0, 1].map(k => f.places.reduce((sum, p) => sum + p[k], 0) / f.places.length);\n  const power = num(\"power\", 0, 300) / 100;\n  f.items.forEach((item, i) => {\n    const chance = Math.random() * 2 - 1;\n    if (spin > 0) body.addAngularVelocity_forItem_(chance * spin * (burst ? 9 : 2.5), item);\n    if (!burst) return;\n    let dx = f.places[i][0] - mid[0], dy = f.places[i][1] - mid[1], far = Math.hypot(dx, dy);\n    if (far < 1) { dx = chance; dy = -1; far = Math.hypot(dx, dy); }\n    const speed = power * (900 + 300 * chance);\n    body.addLinearVelocity_forItem_([dx / far * speed, dy / far * speed - 250 * power], item);\n  });\n  f.animator.addBehavior_(f.gravity);\n}\nfunction drop(list, inCC) {\n  if (fallOf(list)) return;\n  const iconView = cls(\"SBIconView\");\n  const f = { list, inCC, items: [], places: [], pans: [], docked: 0, started: now(), returning: false, active: true };\n  for (const v of iconViewsOf(list)) {\n    if (!v.isKindOfClass_(iconView) || v.isHidden() || (!inCC && !pref(\"widgets\") && isWidget(v))) continue;\n    f.items.push(v); f.places.push(v.center());\n  }\n  const page = !inCC && list.isEqual_(root.currentIconListView());\n  if (page && pref(\"dock\") && dock && dockList && !falls.some(x => x.docked)) dockOut(f);\n  if (!f.items.length) return;\n  addPhysics(f, page);\n  f.pans = f.items.map(addPan);\n  falls.push(f);\n}\n\n// ---------- the clock, only while something is (or should be) down ----------\nfunction startClock() {\n  if (clock) return;\n  ticks = 0; lastTick = now(); lastPage = null; ccSeen = false;\n  clock = every(0.15, () => {\n    try { tick(); } catch (e) { log(\"tick:\", String(e)); liftAll(false); }\n  });\n}\nfunction check() {\n  const cc = controlCenterOpen();\n  if (cc) {\n    for (const f of falls) f.active = f.inCC;\n    // one check later than it opened, so that it has finished sliding in\n    if (ccSeen && ccWanted() && !falls.some(f => f.inCC)) grids(true).forEach(list => drop(list, true));\n    ccSeen = true;\n    return;\n  }\n  ccSeen = false;\n  lift(falls.filter(f => f.inCC), false);\n  if (!homeShown()) return;\n  const m = keep(\"icons\", () => cls(\"SBIconController\").sharedInstance().iconManager());\n  if (m.isEditing() || m.isIconDragging()) { liftAll(false); return; }\n  const page = root.currentIconListView();\n  if (!page) return;\n  if (!lastPage || !page.isEqual_(lastPage)) {      // just swiped: act at the next check\n    lastPage = page;\n    for (const f of falls) {\n      f.active = f.list.isEqual_(page);\n      if (f.docked && !f.active) returnDock(f);\n    }\n    return;\n  }\n  let f = fallOf(page), again = false;\n  if (f) {\n    f.active = true;\n    // SpringBoard may have made new icon views while this page was away: drop those instead\n    if (f.items.length && !f.items[0].superview().isEqual_(page)) {\n      forget(f); if (f.docked) showDock();\n      f = null; again = true;\n    }\n  }\n  if (!f && (again || (everyPage() && allDown)) && !m.hasOpenFolder() && page.respondsToSelector_(\"layoutIconsNow\")) drop(page, false);\n}\nfunction tick() {\n  const began = now(), gap = began - lastTick;\n  lastTick = began;\n  if (pref(\"tilt\") && falls.length) {\n    const t = readTilt();\n    if (t) for (const f of falls) {\n      if (!f.active || Math.abs(t[0] - f.down[0]) + Math.abs(t[1] - f.down[1]) <= 0.08) continue;\n      f.down = t;\n      f.gravity.setGravityDirection_([t[0] * f.strength, t[1] * f.strength]);\n    }\n  }\n  if (++ticks % 4 === 0) {        // every 0.6 s\n    check();\n    const limit = num(\"seconds\", 0, 300);\n    if (limit > 0 && falls.some(f => began - f.started > limit)) liftAll(true);\n    if (!falls.length && !allDown && !ccDown) { clock(); clock = null; }\n  }\n  // for finding the freeze: says whether this script was slow, or something else held SpringBoard up\n  const took = now() - began;\n  if (took > 0.1) log(\"slow step: \" + Math.round(took * 1000) + \" ms\");\n  else if (gap > 0.5) log(\"stall outside this script: \" + Math.round(gap * 1000) + \" ms\");\n}\n\n// ---------- shake ----------\nfunction toggle(why) {\n  try {\n    if (!enabled || now() - lastToggle < 0.9 || !find()) return;\n    const inCC = controlCenterOpen();\n    if (inCC ? !everyPage() && !pref(\"controlcenter\") : !homeShown() || busy()) return;\n    lastToggle = now();\n\n    if (everyPage()) {\n      if (allDown) liftAll(true);\n      else {\n        allDown = true;\n        if (!inCC || pref(\"controlcenter\")) grids(inCC).forEach(list => drop(list, inCC));\n      }\n    } else {\n      const here = grids(inCC);\n      const down = falls.filter(f => here.some(list => f.list.isEqual_(list)));\n      if (inCC) ccDown = !ccDown && !down.length;\n      if (down.length) lift(down, true);\n      else here.forEach(list => drop(list, inCC));\n    }\n    if (falls.length || allDown || ccDown) startClock();\n    log(why + \": \" + falls.length + \" grids down\");\n  } catch (e) { log(\"toggle:\", String(e)); liftAll(false); }\n}\n\n// ---------- triggers ----------\nhook(\"SpringBoard\", \"motionEnded:withEvent:\", (self, orig, kind, event) => {\n  orig();\n  // iOS's own (stronger) shake, unless the light one is working\n  if (kind === 1 && pref(\"shake\") && !(pref(\"light\") && sensed)) after(0.02, () => toggle(\"shake\"));\n});\n\n// Taps and drags need a class of our own. newClass is an internal helper of jinsb's\n// \"Stay without jinsb\" engine, so they are skipped where it is missing.\nfunction gesture() {\n  if (typeof newClass !== \"function\" || !find()) return;\n  if (!target) {\n    target = newClass(\"GVJSTarget3\", \"NSObject\", {\n      \"tap:\": [\"v24@0:8@16\", () => { if (pref(\"tap\")) after(0.02, () => toggle(\"two-finger double tap\")); }],\n      \"drag:\": [\"v24@0:8@16\", (self, orig, g) => { try { drag(g); } catch (e) { log(\"drag:\", String(e)); } }],\n      // a drag that starts on a fallen icon wins over swiping between pages\n      \"gestureRecognizer:shouldBeRequiredToFailByGestureRecognizer:\": [\"B32@0:8@16@24\",\n        (self, orig, mine, other) => other.isKindOfClass_(cls(\"UIPanGestureRecognizer\"))]\n    }).alloc().init();\n  }\n  if (!tapView || !tapView.isEqual_(root)) {\n    if (tap) tap.setEnabled_(false);\n    tapView = root;\n    tap = cls(\"UITapGestureRecognizer\").alloc().initWithTarget_action_(target, \"tap:\");\n    tap.setNumberOfTapsRequired_(2);\n    tap.setNumberOfTouchesRequired_(2);\n    root.addGestureRecognizer_(tap);\n  }\n  tap.setEnabled_(enabled && !!pref(\"tap\"));\n}\nlet startNow = !!pref(\"now\"), waitingSince = 0;\nfunction waitForHome() {\n  if (!waitingSince || now() - waitingSince > 30) { waitingSince = 0; return; }\n  if (find() && homeShown()) { waitingSince = 0; after(0.5, () => toggle(\"switch\")); return; }\n  after(0.33, waitForHome);\n}\nonPrefs(() => {\n  gesture();\n  watchShake();\n  if (!!pref(\"now\") !== startNow) {\n    startNow = !!pref(\"now\");\n    const already = waitingSince !== 0;\n    waitingSince = now();\n    if (!already) waitForHome();\n  } else liftAll(true);          // the next drop uses the new settings\n});\nonSwitch(on => {\n  enabled = on;\n  if (!on) {\n    waitingSince = 0;\n    liftAll(false);\n    if (clock) { clock(); clock = null; }\n  }\n  watchShake();\n  if (tap) tap.setEnabled_(on && !!pref(\"tap\"));\n});\nafter(0.5, gesture);\nafter(0.6, watchShake);\nevery(30, () => { if (!falls.length) gesture(); });\nlog(\"Gravitation JS 0.3.0\");\n"
+}

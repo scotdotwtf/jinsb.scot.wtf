@@ -1,10 +1,10 @@
 {
   "id": "com.port.gravitation",
   "name": "Gravitation",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "section": "Home Screen",
   "author": "JavaScript port of the jinsb Gravitation tweak",
-  "description": "Icons and widgets fall, bounce or burst apart, on the home screen and in Control Center. Shake to start and stop.",
+  "description": "Icons and widgets fall on every page and in Control Center. Shake to drop or put back, then drag and stack them.",
   "prefs": [
     {
       "key": "now",
@@ -19,10 +19,45 @@
       "default": true
     },
     {
+      "key": "light",
+      "title": "Light shake (uses the motion sensor)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shakeforce",
+      "title": "Shake force needed, in g (lower is lighter)",
+      "kind": "slider",
+      "default": 0.8,
+      "min": 0.4,
+      "max": 2.5,
+      "step": 0.1
+    },
+    {
       "key": "tap",
       "title": "Two-finger double tap",
       "kind": "switch",
       "default": true
+    },
+    {
+      "key": "scope",
+      "title": "A shake affects",
+      "kind": "choice",
+      "default": "All pages",
+      "options": [
+        "All pages",
+        "This page"
+      ]
+    },
+    {
+      "key": "dragicons",
+      "title": "Drag and stack fallen icons",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "For neat stacks set Spin and Bounce to 0."
     },
     {
       "key": "style",
@@ -48,7 +83,7 @@
     },
     {
       "key": "controlcenter",
-      "title": "Control Center falls too (shake while it is open)",
+      "title": "Control Center falls too",
       "kind": "switch",
       "default": true
     },
