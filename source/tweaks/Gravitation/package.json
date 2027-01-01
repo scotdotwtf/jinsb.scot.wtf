@@ -1,0 +1,22 @@
+{
+  "id": "com.port.gravitation", "name": "Gravitation", "version": "0.1.0", "section": "Home Screen",
+  "author": "JavaScript port of the jinsb Gravitation tweak",
+  "description": "Home screen icons fall, bounce or burst apart. Shake or double-tap with two fingers to start and stop.",
+  "prefs": [
+    { "key": "now", "title": "Flip to start or stop on the home screen", "kind": "switch", "default": false },
+    { "key": "shake", "title": "Shake to start or stop", "kind": "switch", "default": true },
+    { "key": "tap", "title": "Two-finger double tap", "kind": "switch", "default": true },
+    { "key": "style", "title": "Style", "kind": "choice", "default": "Fall", "options": ["Fall", "Burst"] },
+    { "key": "tilt", "title": "Follow the tilt", "kind": "switch", "default": true },
+    { "key": "widgets", "title": "Widgets fall too", "kind": "switch", "default": false },
+    { "key": "dock", "title": "Dock icons fall too", "kind": "switch", "default": false },
+    { "key": "floor", "title": "Floor", "kind": "choice", "default": "Top of the dock", "options": ["Top of the dock", "Bottom of the screen"] },
+    { "key": "gravity", "title": "Gravity", "kind": "slider", "default": 100, "min": 0, "max": 300, "step": 5 },
+    { "key": "bounce", "title": "Bounce", "kind": "slider", "default": 40, "min": 0, "max": 100, "step": 5 },
+    { "key": "friction", "title": "Friction", "kind": "slider", "default": 30, "min": 0, "max": 100, "step": 5 },
+    { "key": "drag", "title": "Air drag", "kind": "slider", "default": 5, "min": 0, "max": 100, "step": 1 },
+    { "key": "spin", "title": "Spin", "kind": "slider", "default": 100, "min": 0, "max": 300, "step": 5 },
+    { "key": "power", "title": "Burst power", "kind": "slider", "default": 100, "min": 0, "max": 300, "step": 5 },
+    { "key": "seconds", "title": "Put back after seconds (0 = never)", "kind": "slider", "default": 0, "min": 0, "max": 300, "step": 5 }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+ "name": "jinsb.scot.wtf",
+ "description": "nhphuc09's Gravitation and EdgeSlide, ported to JavaScript + more lator.",
+ "packages": [
+  {
+   "id": "com.port.edgeslide",
+   "name": "EdgeSlide (experimental)",
+   "version": "0.1.0",
+   "author": "JavaScript port of the jinsb EdgeSlide tweak",
+   "description": "Swipe along the left edge for volume, the right edge for brightness. Needs Stay without jinsb switched on.",
+   "section": "Controls",
+   "file": "packages/com.port.edgeslide-0.1.0.json",
+   "sha256": "c31b8da4baa1481f8a48d91d45274c1366bbd57840c22f00e742eec57093aea2",
+   "icon": "icons/com.port.edgeslide.png"
+  },
+  {
+   "id": "com.port.gravitation",
+   "name": "Gravitation",
+   "version": "0.1.0",
+   "author": "JavaScript port of the jinsb Gravitation tweak",
+   "description": "Home screen icons fall, bounce or burst apart. Shake or double-tap with two fingers to start and stop.",
+   "section": "Home Screen",
+   "file": "packages/com.port.gravitation-0.1.0.json",
+   "sha256": "4c99f047beebe20335ac8497673882e31872cc4e2dddb95807d3d1ca61da4309",
+   "icon": "icons/com.port.gravitation.png"
+  }
+ ],
+ "icon": "icon.png"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "com.port.edgeslide", "name": "EdgeSlide (experimental)", "version": "0.1.0", "section": "Controls",
+  "author": "JavaScript port of the jinsb EdgeSlide tweak",
+  "description": "Swipe along the left edge for volume, the right edge for brightness. Needs Stay without jinsb switched on.",
+  "prefs": [
+    { "key": "edge", "title": "Edge width", "kind": "slider", "default": 24, "min": 10, "max": 80, "step": 2 },
+    { "key": "sensitivity", "title": "Sensitivity (%)", "kind": "slider", "default": 100, "min": 30, "max": 300, "step": 10 },
+    { "key": "swap", "title": "Swap sides", "kind": "switch", "default": false },
+    { "key": "haptics", "title": "Tap at 0 and 100%", "kind": "switch", "default": true }
+  ]
+}
