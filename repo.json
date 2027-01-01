@@ -16,12 +16,12 @@
   {
    "id": "com.port.gravitation",
    "name": "Gravitation",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "author": "JavaScript port of the jinsb Gravitation tweak",
-   "description": "Home screen icons fall, bounce or burst apart. Shake or double-tap with two fingers to start and stop.",
+   "description": "Icons and widgets fall, bounce or burst apart, on the home screen and in Control Center. Shake to start and stop.",
    "section": "Home Screen",
-   "file": "packages/com.port.gravitation-0.1.0.json",
-   "sha256": "4c99f047beebe20335ac8497673882e31872cc4e2dddb95807d3d1ca61da4309",
+   "file": "packages/com.port.gravitation-0.2.0.json",
+   "sha256": "18f6d7d4488a5260ad462ba6095db93d834cdf236549de3df80160ab3b95e98d",
    "icon": "icons/com.port.gravitation.png"
   }
  ],
